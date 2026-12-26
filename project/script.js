@@ -71,7 +71,7 @@ function formatCurrency(value) {
 }
 
 function formatRate(value, suffix) {
-  return `${formatCurrency(value)}${suffix}`;
+  return `${new Intl.NumberFormat("en-US", {style:"currency", currency:"USD", minimumFractionDigits: 3, maximumFractionDigits: 5}).format(value)}${suffix}`;
 }
 
 function toNumber(field, fallback = 0) {
@@ -86,15 +86,14 @@ function clamp(value, min, max) {
 function readUsage() {
   const provider = rates[fields.provider.value] || rates.aws;
   const regionMultiplier = clamp(toNumber(fields.region, 1), 0, 10);
-  const instances = clamp(toNumber(fields.instances), 0, 100000);
+  const instances = Math.trunc(clamp(toNumber(fields.instances), 0, 100000));
   const hours = clamp(toNumber(fields.hours), 0, MAX_MONTHLY_HOURS);
   const storage = clamp(toNumber(fields.storage), 0, 100000000);
   const transfer = clamp(toNumber(fields.transfer), 0, 100000000);
   const support = clamp(toNumber(fields.support), 0, 1000000);
   const discountPercent = clamp(toNumber(fields.discount), 0, 100);
 
-  fields.hours.value = String(hours);
-  fields.discount.value = String(discountPercent);
+  // Do not rewrite input during typing (empty values are treated as zero for estimates).
 
   return {
     provider,
@@ -146,6 +145,7 @@ function resetCalculator() {
 }
 
 if (form && resetBtn) {
+  form.addEventListener('submit', event => { event.preventDefault(); calculateBill(); });
   form.addEventListener('input', calculateBill);
   form.addEventListener('change', calculateBill);
   resetBtn.addEventListener('click', resetCalculator);
